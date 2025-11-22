@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>漢検準1級 一問一答（レベル対応版）</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text",
+                 "Segoe UI", system-ui, sans-serif;
+    color: #111827;
+    background: #f3f4f6;
+  }
+  body {
+    margin: 0;
+    padding: 16px;
+    background: #f3f4f6;
+  }
+  h1 {
+    font-size: 20px;
+    margin: 0 0 6px;
+    text-align: center;
+  }
+  .subtitle {
+    text-align: center;
+    font-size: 12px;
+    color: #6b7280;
+    margin-bottom: 12px;
+  }
+  .card {
+    max-width: 560px;
+    margin: 0 auto;
+    background: #fff;
+    border-radius: 14px;
+    padding: 16px 16px 20px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+    box-sizing: border-box;
+  }
+  .row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+    align-items: center;
+  }
+  .row label {
+    font-size: 12px;
+    color: #4b5563;
+  }
+  select {
+    font-size: 13px;
+    padding: 4px 8px;
+    border-radius: 999px;
+    border: 1px solid #d1d5db;
+    background: #f9fafb;
+  }
+  .tag {
+    display: inline-block;
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #eef2ff;
+    color: #3730a3;
+    margin-bottom: 6px;
+  }
+  #category {
+    font-size: 12px;
+    color: #64748b;
+    margin-bottom: 4px;
+  }
+  #question {
+    font-size: 22px;
+    margin: 4px 0 8px;
+    text-align: center;
+    word-wrap: break-word;
+  }
+  #subPrompt {
+    font-size: 13px;
+    color: #6b7280;
+    text-align: center;
+    margin-bottom: 8px;
+  }
+  .label {
+    font-size: 12px;
+    color: #6b7280;
+    margin: 8px 0 4px;
+  }
+  #answer {
+    width: 100%;
+    padding: 10px;
+    font-size: 16px;
+    border-radius: 8px;
+    border: 1px solid #d1d5db;
+    box-sizing: border-box;
+  }
+  #answer:focus {
+    outline: none;
+    border-color: #6366f1;
+    box-shadow: 0 0 0 2px rgba(99,102,241,0.15);
+  }
+  .buttons {
+    margin-top: 10px;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  button {
+    flex: 1 1 auto;
+    min-width: 80px;
+    padding: 8px 10px;
+    font-size: 14px;
+    border-radius: 999px;
+    border: none;
+    cursor: pointer;
+  }
+  #checkBtn {
+    background: #4f46e5;
+    color: #fff;
+  }
+  #showBtn {
+    background: #e5e7eb;
+    color: #111827;
+  }
+  #nextBtn {
+    background: #10b981;
+    color: #fff;
+  }
+  #result {
+    margin-top: 10px;
+    min-height: 1.6em;
+    font-size: 14px;
+  }
+  #result.correct {
+    color: #16a34a;
+  }
+  #result.wrong {
+    color: #dc2626;
+  }
+  .status {
+    margin-top: 10px;
+    font-size: 12px;
+    color: #6b7280;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .small {
+    font-size: 11px;
+    color: #9ca3af;
+    margin-top: 6px;
+    text-align: right;
+  }
+</style>
+</head>
+<body>
+<h1>漢検準1級 一問一答</h1>
+<div class="subtitle">カテゴリ × レベルで段階的にトレーニング</div>
+
+<div class="card">
+  <div class="row">
+    <label for="categorySelect">カテゴリ：</label>
+    <select id="categorySelect">
+      <option value="read_word">① 読み（難読語）</option>
+      <option value="write_word">② 書き取り（単語）</option>
+      <option value="read_yoji">③ 四字熟語（読み）</option>
+      <option value="meaning_yoji">④ 四字熟語（意味）</option>
+      <option value="antonym_syn">⑤ 対義語・類義語</option>
+      <option value="proverb_meaning">⑥ 故事・成語・諺（意味）</option>
+    </select>
+
+    <label for="levelSelect">レベル：</label>
+    <select id="levelSelect">
+      <option value="1">Lv1（基礎）</option>
+      <option value="2">Lv2（標準）</option>
+      <option value="3">Lv3（上級）</option>
+    </select>
+  </div>
+
+  <div class="tag" id="tagText">読みをひらがなで入力</div>
+  <div id="category"></div>
+  <div id="question">読み込み中…</div>
+  <div id="subPrompt"></div>
+
+  <div class="label">答え</div>
+  <input id="answer" type="text" placeholder="" inputmode="kana">
+
+  <div class="buttons">
+    <button id="checkBtn">回答する</button>
+    <button id="showBtn">答えを見る</button>
+    <button id="nextBtn">次の問題</button>
+  </div>
+
+  <div id="result"></div>
+
+  <div class="status">
+    <div id="progress"></div>
+    <div id="score"></div>
+  </div>
+
+  <div class="small">
+    Enterキーでも回答できます。
+  </div>
+</div>
+
+<script>
+// ========== データ定義（今はサンプルだが、拡張しやすい形） ==========
+
+// 難読語（読み） - 今はLv1中心のサンプル。今後ここを1000語に拡張していく。
+const wordQuestions = [
+  { kanji: "濫觴", reading: "らんしょう", meaning: "物事の始まり", cat: "難読語", level: 2 },
+  { kanji: "僥倖", reading: "ぎょうこう", meaning: "思いがけない幸運", cat: "難読語", level: 2 },
+  { kanji: "檄文", reading: "げきぶん", meaning: "呼びかけの文", cat: "難読語", level: 1 },
+  { kanji: "膾炙", reading: "かいしゃ", meaning: "広く世間に知られること", cat: "難読語", level: 2 },
+  { kanji: "杜撰", reading: "ずさん", meaning: "いい加減なさま", cat: "難読語", level: 1 },
+  { kanji: "憔悴", reading: "しょうすい", meaning: "やつれ弱ること", cat: "難読語", level: 2 },
+  { kanji: "斟酌", reading: "しんしゃく", meaning: "相手の事情などを汲み取ること", cat: "難読語", level: 1 },
+  { kanji: "稠密", reading: "ちゅうみつ", meaning: "ぎっしり詰まっている", cat: "難読語", level: 2 },
+  { kanji: "嚆矢", reading: "こうし", meaning: "最初のもの", cat: "難読語", level: 2 },
+  { kanji: "趑趄", reading: "ちちょ", meaning: "ためらって決心がつかないこと", cat: "難読語", level: 3 },
+  { kanji: "恣意", reading: "しい", meaning: "自分勝手な考え", cat: "難読語", level: 1 },
+  { kanji: "狡猾", reading: "こうかつ", meaning: "ずる賢いこと", cat: "難読語", level: 1 },
+  { kanji: "愚弄", reading: "ぐろう", meaning: "ばかにすること", cat: "難読語", level: 1 },
+  { kanji: "淫雨", reading: "いんう", meaning: "ながく降り続く雨", cat: "難読語", level: 3 },
+  { kanji: "莞爾", reading: "かんじ", meaning: "にっこり笑うさま", cat: "難読語", level: 3 },
+  { kanji: "悉皆", reading: "しっかい", meaning: "すべて・残らず", cat: "難読語", level: 3 },
+  { kanji: "悄然", reading: "しょうぜん", meaning: "しょんぼりするさま", cat: "難読語", level: 2 },
+  { kanji: "毀損", reading: "きそん", meaning: "こわし損なうこと", cat: "難読語", level: 1 },
+  { kanji: "饒舌", reading: "じょうぜつ", meaning: "おしゃべりなこと", cat: "難読語", level: 1 },
+  { kanji: "寡黙", reading: "かもく", meaning: "無口なこと", cat: "難読語", level: 1 },
+  { kanji: "頽廃", reading: "たいはい", meaning: "すたれて荒れること", cat: "難読語", level: 2 },
+  { kanji: "矮小", reading: "わいしょう", meaning: "背が低く小さいこと", cat: "難読語", level: 2 },
+  { kanji: "彷徨", reading: "ほうこう", meaning: "さまよい歩くこと", cat: "難読語", level: 2 },
+  { kanji: "喧噪", reading: "けんそう", meaning: "やかましいこと", cat: "難読語", level: 1 },
+  { kanji: "峻厳", reading: "しゅんげん", meaning: "きびしいさま", cat: "難読語", level: 2 },
+  { kanji: "緻密", reading: "ちみつ", meaning: "細かく行き届いている", cat: "難読語", level: 1 },
+  { kanji: "昵懇", reading: "じっこん", meaning: "親しく付き合うこと", cat: "難読語", level: 3 },
+  { kanji: "放恣", reading: "ほうし", meaning: "わがままにふるまうこと", cat: "難読語", level: 3 },
+  { kanji: "凌駕", reading: "りょうが", meaning: "他をしのいで上回ること", cat: "難読語", level: 2 },
+  { kanji: "錯綜", reading: "さくそう", meaning: "複雑に入り乱れること", cat: "難読語", level: 2 },
+  { kanji: "逼迫", reading: "ひっぱく", meaning: "ゆとりがなく追いつめられること", cat: "難読語", level: 1 },
+  { kanji: "頗る", reading: "すこぶる", meaning: "非常に", cat: "難読語", level: 1 },
+  { kanji: "夥しい", reading: "おびただしい", meaning: "非常に多い", cat: "難読語", level: 1 },
+  { kanji: "囁く", reading: "ささやく", meaning: "ひそひそと小声で言う", cat: "難読語", level: 1 },
+
+  // 熟字訓・当て字（読みで問う）
+  { kanji: "海胆", reading: "うに", meaning: "棘皮動物の一種", cat: "熟字訓", level: 2 },
+  { kanji: "河豚", reading: "ふぐ", meaning: "フグ科の魚", cat: "熟字訓", level: 1 },
+  { kanji: "海月", reading: "くらげ", meaning: "クラゲ類", cat: "熟字訓", level: 1 },
+  { kanji: "胡坐", reading: "あぐら", meaning: "座り方の一つ", cat: "熟字訓", level: 1 },
+  { kanji: "石女", reading: "うまずめ", meaning: "子を産まない女性", cat: "熟字訓", level: 3 },
+  { kanji: "金糸雀", reading: "かなりあ", meaning: "小鳥のカナリア", cat: "熟字訓", level: 2 },
+  { kanji: "石蓴", reading: "あおさ", meaning: "食用の海藻", cat: "熟字訓", level: 2 },
+  { kanji: "鵙", reading: "もず", meaning: "モズ科の鳥", cat: "熟字訓", level: 2 },
+  { kanji: "海鞘", reading: "ほや", meaning: "尾索動物ホヤ類", cat: "熟字訓", level: 3 },
+  { kanji: "紅娘", reading: "てんとうむし", meaning: "テントウムシ", cat: "熟字訓", level: 3 }
+];
+
+// 四字熟語（読み・意味）
+const yojiQuestions = [
+  { yoji: "捲土重来", reading: "けんどじゅうらい", meaning: "一度敗れた者が、再び勢いを盛り返してくること", cat: "四字熟語", level: 1 },
+  { yoji: "朝令暮改", reading: "ちょうれいぼかい", meaning: "命令や方針がすぐに変わって一定しないこと", cat: "四字熟語", level: 1 },
+  { yoji: "泰然自若", reading: "たいぜんじじゃく", meaning: "落ち着きはらって物事に動じないさま", cat: "四字熟語", level: 1 },
+  { yoji: "虎視眈眈", reading: "こしたんたん", meaning: "機会をうかがってじっと狙うさま", cat: "四字熟語", level: 2 },
+  { yoji: "巧言令色", reading: "こうげんれいしょく", meaning: "口先だけの愛想のよさ", cat: "四字熟語", level: 2 },
+  { yoji: "付和雷同", reading: "ふわらいどう", meaning: "自分の考えを持たず他人に同調すること", cat: "四字熟語", level: 1 },
+  { yoji: "快刀乱麻", reading: "かいとうらんま", meaning: "複雑な問題を見事に解決すること", cat: "四字熟語", level: 2 },
+  { yoji: "厚顔無恥", reading: "こうがんむち", meaning: "恥知らずで図々しいこと", cat: "四字熟語", level: 1 },
+  { yoji: "傍若無人", reading: "ぼうじゃくぶじん", meaning: "周囲を無視して勝手気ままにふるまうこと", cat: "四字熟語", level: 1 },
+  { yoji: "深謀遠慮", reading: "しんぼうえんりょ", meaning: "深く考え、先々まで見通すこと", cat: "四字熟語", level: 2 },
+  { yoji: "隠忍自重", reading: "いんにんじちょう", meaning: "じっと我慢して軽々しく行動しないこと", cat: "四字熟語", level: 2 },
+  { yoji: "意気軒昂", reading: "いきけんこう", meaning: "意気込みが盛んなさま", cat: "四字熟語", level: 1 },
+  { yoji: "金科玉条", reading: "きんかぎょくじょう", meaning: "絶対的な守るべき規則やおきて", cat: "四字熟語", level: 3 },
+  { yoji: "空前絶後", reading: "くうぜんぜつご", meaning: "前にも後にも例がないほど珍しいこと", cat: "四字熟語", level: 2 },
+  { yoji: "一蓮托生", reading: "いちれんたくしょう", meaning: "善悪の結果を含めて行動や運命を共にすること", cat: "四字熟語", level: 2 },
+  { yoji: "右往左往", reading: "うおうさおう", meaning: "混乱してあちこち動き回ること", cat: "四字熟語", level: 1 },
+  { yoji: "質実剛健", reading: "しつじつごうけん", meaning: "飾り気がなくまじめで心身ともに健やかなこと", cat: "四字熟語", level: 1 },
+  { yoji: "独立独歩", reading: "どくりつどっぽ", meaning: "他人に頼らず自分の信念を貫いて行動すること", cat: "四字熟語", level: 2 }
+];
+
+// 対義語・類義語
+const antonymSynQuestions = [
+  { prompt: "精緻", answer: "粗雑", kind: "対義語", cat: "対義語・類義語", level: 1 },
+  { prompt: "流麗", answer: "拙劣", kind: "対義語", cat: "対義語・類義語", level: 2 },
+  { prompt: "枯渇", answer: "充満", kind: "対義語", cat: "対義語・類義語", level: 2 },
+  { prompt: "寡黙", answer: "饒舌", kind: "対義語", cat: "対義語・類義語", level: 1 },
+  { prompt: "堅固", answer: "強固", kind: "類義語", cat: "対義語・類義語", level: 1 },
+  { prompt: "壮大", answer: "雄大", kind: "類義語", cat: "対義語・類義語", level: 1 },
+  { prompt: "冷静", answer: "沈着", kind: "類義語", cat: "対義語・類義語", level: 1 },
+  { prompt: "迅速", answer: "敏速", kind: "類義語", cat: "対義語・類義語", level: 2 }
+];
+
+// 故事・成語・諺（意味）
+const proverbQuestions = [
+  { phrase: "画竜点睛", reading: "がりょうてんせい", meaning: "物事を完成させるために最後に加える大事な仕上げのこと", cat: "故事成語", level: 2 },
+  { phrase: "塞翁が馬", reading: "さいおうがうま", meaning: "人生の幸不幸は予測できないというたとえ", cat: "故事成語", level: 1 },
+  { phrase: "漁夫の利", reading: "ぎょふのり", meaning: "二者が争っているすきに第三者が利益を得ること", cat: "故事成語", level: 1 },
+  { phrase: "五里霧中", reading: "ごりむちゅう", meaning: "方針や手がかりを失って迷うこと", cat: "成語", level: 1 },
+  { phrase: "二兎を追う者は一兎をも得ず", reading: "にとをおうものはいっとをもえず", meaning: "欲張ると結局どちらも手に入らないという戒め", cat: "諺", level: 1 },
+  { phrase: "石橋を叩いて渡る", reading: "いしばしをたたいてわたる", meaning: "用心に用心を重ねて物事を行うこと", cat: "諺", level: 1 },
+  { phrase: "初心忘るべからず", reading: "しょしんわするべからず", meaning: "始めたころの志や謙虚な気持ちを忘れてはならないという戒め", cat: "格言", level: 2 }
+];
+
+// ========= ユーティリティ =========
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+}
+
+function normalizeKana(str) {
+  return str
+    .replace(/\s/g, "")
+    .replace(/[ー－]/g, "ー")
+    .trim();
+}
+
+function normalizeKanji(str) {
+  return str.replace(/\s/g, "").trim();
+}
+
+// ========= 状態管理 =========
+
+let currentCategory = "read_word";
+let currentLevel = 1;
+let order = [];
+let index = 0;
+let totalAnswered = 0;
+let totalCorrect = 0;
+
+// カテゴリ＋レベルで問題リストを返す
+function baseListForCategory(category) {
+  if (category === "read_word" || category === "write_word") {
+    return wordQuestions;
+  } else if (category === "read_yoji" || category === "meaning_yoji") {
+    return yojiQuestions;
+  } else if (category === "antonym_syn") {
+    return antonymSynQuestions;
+  } else if (category === "proverb_meaning") {
+    return proverbQuestions;
+  }
+  return wordQuestions;
+}
+
+function currentList() {
+  const base = baseListForCategory(currentCategory);
+  const filtered = base.filter(q => (q.level || 1) === currentLevel);
+  // まだそのレベルの問題を整備していない場合は、全レベルを対象にして出題する
+  if (filtered.length === 0) {
+    return base;
+  }
+  return filtered;
+}
+
+// カテゴリ×レベルごとにランダム順を構成
+function initOrder() {
+  const list = currentList();
+  order = [];
+  for (let i = 0; i < list.length; i++) {
+    order.push(i);
+  }
+  shuffle(order);
+  index = 0;
+}
+
+// UIをカテゴリ・レベルに合わせて更新
+function updateModeUI() {
+  const tagText = document.getElementById("tagText");
+  const subPrompt = document.getElementById("subPrompt");
+  const answer = document.getElementById("answer");
+
+  if (!tagText || !subPrompt || !answer) return;
+
+  if (currentCategory === "read_word") {
+    tagText.textContent = "読みをひらがなで入力";
+    subPrompt.textContent = "※ 漢字を見て、読みをひらがなで答えます。";
+    answer.placeholder = "れんしゅう → れんしゅう";
+    answer.setAttribute("inputmode", "kana");
+  } else if (currentCategory === "write_word") {
+    tagText.textContent = "漢字で書き取り";
+    subPrompt.textContent = "※ 読み（かな）と意味から、漢字を書きます。";
+    answer.placeholder = "らんしょう → 濫觴";
+    answer.setAttribute("inputmode", "text");
+  } else if (currentCategory === "read_yoji") {
+    tagText.textContent = "四字熟語の読みをひらがなで";
+    subPrompt.textContent = "※ 四字熟語を見て、その読みをひらがなで答えます。";
+    answer.placeholder = "けんどじゅうらい";
+    answer.setAttribute("inputmode", "kana");
+  } else if (currentCategory === "meaning_yoji") {
+    tagText.textContent = "四字熟語の意味を答える";
+    subPrompt.textContent = "※ 四字熟語を見て、その意味を簡潔に日本語で答えます。";
+    answer.placeholder = "再び勢いを盛り返すこと など";
+    answer.setAttribute("inputmode", "text");
+  } else if (currentCategory === "antonym_syn") {
+    tagText.textContent = "対義語・類義語を漢字で入力";
+    subPrompt.textContent = "※ 「精緻 → 粗雑」「堅固 → 強固」のように対義語・類義語を答えます。";
+    answer.placeholder = "粗雑 / 強固 など";
+    answer.setAttribute("inputmode", "text");
+  } else if (currentCategory === "proverb_meaning") {
+    tagText.textContent = "故事・成語・諺の意味を答える";
+    subPrompt.textContent = "※ 表現を見て、その意味を日本語で説明します。（厳密採点ではなく復習用）";
+    answer.placeholder = "人生の幸不幸は予測できない など";
+    answer.setAttribute("inputmode", "text");
+  }
+}
+
+function renderQuestion() {
+  const list = currentList();
+  const qIndex = order[index];
+  const data = list[qIndex];
+
+  const catElem = document.getElementById("category");
+  const qElem = document.getElementById("question");
+  const pElem = document.getElementById("progress");
+  const sElem = document.getElementById("score");
+  const aInput = document.getElementById("answer");
+  const rElem = document.getElementById("result");
+
+  if (!data || !qElem || !catElem) return;
+
+  let catText = "";
+  if (currentCategory === "read_word" || currentCategory === "write_word") {
+    catText = "【" + (data.cat || "単語") + `／Lv${data.level || 1}` + "】";
+  } else if (currentCategory === "read_yoji" || currentCategory === "meaning_yoji") {
+    catText = "【" + (data.cat || "四字熟語") + `／Lv${data.level || 1}` + "】";
+  } else if (currentCategory === "antonym_syn") {
+    catText = "【" + (data.cat || "対義語・類義語") + `／Lv${data.level || 1}` + "】";
+  } else if (currentCategory === "proverb_meaning") {
+    catText = "【" + (data.cat || "故事・成語・諺") + `／Lv${data.level || 1}` + "】";
+  }
+  catElem.textContent = catText;
+
+  if (currentCategory === "read_word") {
+    qElem.textContent = "「" + data.kanji + "」の読みは？";
+  } else if (currentCategory === "write_word") {
+    qElem.textContent = "読み：「" + data.reading + "」 を漢字で書け";
+  } else if (currentCategory === "read_yoji" || currentCategory === "meaning_yoji") {
+    qElem.textContent = "「" + data.yoji + "」";
+  } else if (currentCategory === "antonym_syn") {
+    const label = data.kind === "類義語" ? "類義語" : "対義語";
+    qElem.textContent = "「" + data.prompt + "」の" + label + "は？";
+  } else if (currentCategory === "proverb_meaning") {
+    qElem.textContent = "「" + data.phrase + "」";
+  }
+
+  if (pElem) {
+    pElem.textContent = `問題 ${index + 1} / ${list.length}`;
+  }
+  if (sElem) {
+    const rate = totalAnswered === 0 ? "-" : Math.round((totalCorrect / totalAnswered) * 100);
+    sElem.textContent = `正解数 ${totalCorrect} / ${totalAnswered}（${rate}％）`;
+  }
+  if (aInput) {
+    aInput.value = "";
+    aInput.focus();
+  }
+  if (rElem) {
+    rElem.textContent = "";
+    rElem.className = "";
+  }
+}
+
+function checkAnswer() {
+  const list = currentList();
+  const qIndex = order[index];
+  const data = list[qIndex];
+
+  const aInput = document.getElementById("answer");
+  const rElem = document.getElementById("result");
+  if (!aInput || !rElem || !data) return;
+
+  const user = aInput.value;
+  if (!user.trim()) {
+    rElem.textContent = "答えを入力してください。";
+    rElem.className = "";
+    return;
+  }
+
+  totalAnswered++;
+
+  let isCorrect = false;
+  let msg = "";
+
+  if (currentCategory === "read_word") {
+    const userN = normalizeKana(user);
+    const correctN = normalizeKana(data.reading);
+    isCorrect = (userN === correctN);
+    if (isCorrect) {
+      msg = "✅ 正解！";
+    } else {
+      msg = `❌ 不正解：正しくは「${data.reading}」`;
+    }
+  } else if (currentCategory === "write_word") {
+    const userN = normalizeKanji(user);
+    const correctN = normalizeKanji(data.kanji);
+    isCorrect = (userN === correctN);
+    if (isCorrect) {
+      msg = "✅ 正解！";
+    } else {
+      msg = `❌ 不正解：正しくは「${data.kanji}」（読み：${data.reading}）`;
+    }
+  } else if (currentCategory === "read_yoji") {
+    const userN = normalizeKana(user);
+    const correctN = normalizeKana(data.reading);
+    isCorrect = (userN === correctN);
+    if (isCorrect) {
+      msg = "✅ 正解！";
+    } else {
+      msg = `❌ 不正解：正しくは「${data.reading}」`;
+    }
+  } else if (currentCategory === "meaning_yoji") {
+    isCorrect = false;
+    msg = `例：${data.meaning}`;
+  } else if (currentCategory === "antonym_syn") {
+    const userN = normalizeKanji(user);
+    const correctN = normalizeKanji(data.answer);
+    isCorrect = (userN === correctN);
+    if (isCorrect) {
+      msg = "✅ 正解！";
+    } else {
+      const label = data.kind === "類義語" ? "類義語" : "対義語";
+      msg = `❌ 不正解：${label}は「${data.answer}」`;
+    }
+  } else if (currentCategory === "proverb_meaning") {
+    isCorrect = false;
+    msg = `例：${data.meaning}`;
+  }
+
+  if (isCorrect) {
+    totalCorrect++;
+    rElem.className = "correct";
+    rElem.textContent = msg;
+  } else {
+    if (currentCategory === "meaning_yoji" || currentCategory === "proverb_meaning") {
+      rElem.className = "";
+      rElem.textContent = "模範的な意味の例：\n" + msg;
+    } else {
+      rElem.className = "wrong";
+      rElem.textContent = msg;
+    }
+  }
+
+  const sElem = document.getElementById("score");
+  if (sElem) {
+    const rate = Math.round((totalCorrect / totalAnswered) * 100);
+    sElem.textContent = `正解数 ${totalCorrect} / ${totalAnswered}（${rate}％）`;
+  }
+}
+
+function showAnswer() {
+  const list = currentList();
+  const qIndex = order[index];
+  const data = list[qIndex];
+  const rElem = document.getElementById("result");
+  if (!data || !rElem) return;
+
+  if (currentCategory === "read_word") {
+    rElem.textContent = `答え：『${data.reading}』（${data.kanji}：${data.meaning || ""}）`;
+  } else if (currentCategory === "write_word") {
+    rElem.textContent = `答え：『${data.kanji}』（読み：${data.reading}）`;
+  } else if (currentCategory === "read_yoji") {
+    rElem.textContent = `答え：『${data.reading}』  意味：${data.meaning}`;
+  } else if (currentCategory === "meaning_yoji") {
+    rElem.textContent = `例：${data.meaning}`;
+  } else if (currentCategory === "antonym_syn") {
+    const label = data.kind === "類義語" ? "類義語" : "対義語";
+    rElem.textContent = `答え：『${data.answer}』（${label}）`;
+  } else if (currentCategory === "proverb_meaning") {
+    rElem.textContent = `読み：${data.reading}／意味の例：${data.meaning}`;
+  }
+  rElem.className = "";
+}
+
+function nextQuestion() {
+  const list = currentList();
+  index++;
+  if (index >= list.length) {
+    initOrder(); // カテゴリ×レベルごとに一周したら再シャッフル
+  }
+  renderQuestion();
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  const categorySelect = document.getElementById("categorySelect");
+  const levelSelect = document.getElementById("levelSelect");
+  const checkBtn = document.getElementById("checkBtn");
+  const showBtn  = document.getElementById("showBtn");
+  const nextBtn  = document.getElementById("nextBtn");
+  const answer   = document.getElementById("answer");
+
+  if (categorySelect) {
+    categorySelect.addEventListener("change", () => {
+      currentCategory = categorySelect.value;
+      initOrder();
+      updateModeUI();
+      renderQuestion();
+    });
+  }
+  if (levelSelect) {
+    levelSelect.addEventListener("change", () => {
+      currentLevel = parseInt(levelSelect.value, 10);
+      initOrder();
+      renderQuestion();
+    });
+  }
+
+  if (checkBtn) checkBtn.addEventListener("click", checkAnswer);
+  if (showBtn)  showBtn.addEventListener("click", showAnswer);
+  if (nextBtn)  nextBtn.addEventListener("click", nextQuestion);
+
+  if (answer) {
+    answer.addEventListener("keydown", e => {
+      if (e.key === "Enter") {
+        checkAnswer();
+      }
+    });
+  }
+
+  // 初期設定
+  currentCategory = "read_word";
+  currentLevel = 1;
+  updateModeUI();
+  initOrder();
+  renderQuestion();
+});
+</script>
+</body>
+</html>
